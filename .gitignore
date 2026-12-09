@@ -1,0 +1,12 @@
+# 真實資料絕不進 repo
+data/
+private/
+*.csv
+*.xls
+*.xlsx
+*.doc
+*.docx
+*.pdf
+# 只允許假資料
+!sample/
+!sample/*.json

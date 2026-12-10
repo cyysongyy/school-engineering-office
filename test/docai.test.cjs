@@ -1,0 +1,17 @@
+const A=require('../docai.js'),S=require('./samples.cjs');let pass=0,fail=0;
+const eq=(n,a,b)=>{const ok=JSON.stringify(a)===JSON.stringify(b);ok?pass++:fail++;console.log((ok?'PASS ':'FAIL ')+n+(ok?'':' got '+JSON.stringify(a)+' want '+JSON.stringify(b)));};
+eq('cn 壹佰萬',A.cnNumber('壹佰萬'),1000000);eq('cn 壹佰零柒萬',A.cnNumber('壹佰零柒萬'),1070000);eq('cn 一一五',A.cnNumber('一一五'),115);eq('cn 二十八',A.cnNumber('二十八'),28);eq('cn 壹億貳仟萬伍拾',A.cnNumber('壹億貳仟萬零伍拾'),120000050);eq('cn 拾萬',A.cnNumber('拾萬'),100000);
+eq('moneyCN 1070000',A.moneyCN(1070000),'新臺幣壹佰零柒萬元整');eq('moneyCN 100050',A.moneyCN(100050),'新臺幣壹拾萬零伍拾元整');eq('moneyCN 1000000',A.moneyCN(1000000),'新臺幣壹佰萬元整');
+eq('roc date',A.parseDate('115年10月1日'),'2026-10-01');eq('roc dot',A.parseDate('115.10.01'),'2026-10-01');eq('cn date',A.parseDate('一一五年十二月二十八日'),'2026-12-28');eq('bad date',A.parseDate('115年2月30日'),'');eq('ad date',A.parseDate('2026/3/5'),'2026-03-05');
+eq('taxId ok',A.taxIdValid('04595257'),true);eq('taxId bad',A.taxIdValid('12345678'),false);
+const run=(k)=>{const c=A.classify(S[k]);const e=A.extract(S[k],c.key);return {type:c.key,conf:c.confidence,...e.fields,warn:e.warnings.length};};
+const a=run('award');eq('award type',a.type,'award');eq('award fields',[a.name,a.vendor,a.taxId,a.awardDate,a.base,a.award,a.duration,a.caseNo],['教學大樓屋頂防水改善工程','青禾營造有限公司','04595257','2026-10-01',1200000,1000000,60,'1150012']);
+const o=run('ocr');eq('ocr type',o.type,'start');eq('ocr fields',[o.name,o.vendor,o.start,o.duration],['教學大樓屋頂防水改善工程','青禾營造有限公司','2026-10-15',60]);
+const i=run('ins');eq('ins',[i.type,i.insStart,i.insEnd,i.insuranceAmount,i.premium,i.vendor],['insurance','2026-10-15','2026-12-10',1070000,5000,'青禾營造有限公司']);
+const c=run('change');eq('change',[c.type,c.docNo,c.docDate,c.changeAmount,c.extension],['change','雲○小總字第1150001234號','2026-10-20',100000,7]);
+const cu=run('cut');eq('cut',[cu.type,cu.changeAmount],['change',-30000]);
+const s=run('settle');eq('settle',[s.type,s.completeDate,s.acceptDate,s.settlement,s.result],['settle','2026-12-18','2026-12-28',1070000,'符合契約規定']);
+const b=run('bad');eq('bad type',b.type,'award');eq('bad warn',b.warn,0);
+const bd={type:'award',fields:{...b},warnings:[]};const ch=A.checkDoc(bd,null);eq('bad checks',ch.map(x=>x.level).sort(),['error','warn','warn']);
+const mm=A.extract('決標金額：新臺幣壹佰萬元整（NT$1,100,000元）','award');eq('mismatch warn',mm.warnings.length,1);
+console.log(`TOTAL ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

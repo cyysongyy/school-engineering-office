@@ -1,0 +1,10 @@
+const D=require('../domain.js');let pass=0,fail=0;const ok=(c,n)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n);};
+const p=D.blank(115);Object.assign(p,{id:'115-001',name:'A',vendor:'B',awardDate:'2026-10-01',start:'2026-10-15',base:10,award:10});
+const v1={version:1,projects:[JSON.parse(JSON.stringify({...p,docs:undefined}))]};delete v1.projects[0].docs;
+ok(D.validateBackup(v1).projects[0].docs.length===0,'v1 backup without docs imports, docs normalized');
+ok(D.validate(p).length===0,'blank with docs valid');
+ok(D.validate({...p,docs:[{id:'x',name:'n',type:'award',fields:{}}]}).length===0,'valid doc accepted');
+ok(D.validate({...p,docs:[{id:'x',name:'n',type:'award',fields:[]}]}).length>0,'bad doc fields rejected');
+ok(D.validate({...p,docs:'x'}).length>0,'docs non-array rejected');
+ok(D.totals(p).original==='2026-12-13','original calc unchanged');
+console.log(`TOTAL ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

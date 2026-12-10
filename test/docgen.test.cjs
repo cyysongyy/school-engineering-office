@@ -1,0 +1,7 @@
+const D=require('../domain.js'),A=require('../docai.js'),G=require('../docgen.js');let pass=0,fail=0;
+const p=D.blank(115);Object.assign(p,{id:'115-001',name:'教學大樓屋頂防水改善工程',vendor:'青禾營造有限公司',taxId:'04595257',awardDate:'2026-10-01',start:'2026-10-15',base:1200000,award:1000000,duration:60,funding:{grant:1100000,own:100000,used:1070000,actual:1130000},changes:[{id:'1',date:'2026-10-18',amount:100000,days:7,status:'approved',approvedDate:'2026-10-20',document:'雲○小總字第1150001234號',handler:'王'},{id:'2',date:'2026-10-22',amount:-30000,days:0,status:'approved',approvedDate:'2026-10-23',document:'雲○小總字第1150001299號',handler:'王'}],fees:[{name:'設計規劃監造費',amount:60000,included:false}],settlement:{amount:1070000,date:'2027-01-05',handler:'王',checked:false,closed:false,note:''},docs:[]});
+const t=D.totals(p),S={school:'雲林縣○○國民小學',principal:'校長',today:'2026-10-23'};
+for(const tp of G.TEMPLATES){try{const h=G.generate(tp.key,p,t,S,{option:1});const ok=h.length>300&&!/undefined|NaN|null/.test(h);ok?pass++:fail++;console.log((ok?'PASS ':'FAIL ')+tp.label+' '+h.length+(ok?'':' '+(h.match(/.{40}(undefined|NaN|null).{20}/)||[''])[0]));}catch(e){fail++;console.log('FAIL '+tp.label+' '+e.stack);}}
+const h=G.generate('change',p,t,S,{option:1});const ok=h.includes('追減')&&h.includes('壹佰零柒萬');ok?pass++:fail++;console.log((ok?'PASS':'FAIL')+' change option uses second change & CN amount');
+require('fs').writeFileSync('test/sample-settle.html',G.page(G.generate('settle',p,t,S),'x'));
+console.log(`TOTAL ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

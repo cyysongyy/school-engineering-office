@@ -43,7 +43,47 @@ function banner(){const st=Store.S.state,n=E(Store.S.name);let html;
 function stat(label,value,unit='',note=''){return `<div class="stat"><small>${label}</small><strong>${value}<span class="unit">${unit}</span></strong><small>${note}</small></div>`;}
 function heading(k,title,sub,buttons=''){return `<div class="heading"><div><div class="eyebrow">${k}</div><h1>${E(title)}</h1><div class="muted">${E(sub)}</div></div><div class="tools noPrint">${buttons}</div></div>`;}
 function status(p){return p.settlement.closed?'已結案':p.settlement.amount!==null?'結算核定':p.changes.some(c=>c.status==='pending')?'變更待核定':'履約中';}
-function home(){selected=null;screen='home';nav('navHome');banner();const ps=data.projects,active=ps.filter(p=>!p.settlement.closed),pending=ps.reduce((s,p)=>s+p.changes.filter(c=>c.status==='pending').length,0);$('#screen').innerHTML=heading('PROJECT OVERVIEW','讓每一件工程，有據可循。','從決標到結案，掌握進度、契約與每一筆經費。','<button class="primary" id="new">＋ 建立工程</button>')+`<div class="stats">${stat('管理中工程',ps.length,'件',`${active.length} 件尚未結案`)}${stat('契約總額',money(ps.reduce((s,p)=>s+D.totals(p).contract,0)),'元','僅計入已核定契約變更')}${stat('待核定變更',pending,'筆','待核定金額與展延不計入')}${stat('已結案工程',ps.length-active.length,'件','結算及經費核對完成')}</div><section class="card video-card"><div class="cardhead"><h2>功能與安全性說明影片</h2><span class="muted">約 1 分 24 秒・純字幕無配音</span></div><video controls preload="metadata" poster="explainer-poster.jpg" style="width:100%;max-width:860px;border-radius:10px;display:block;background:#0d2321"><source src="explainer.mp4" type="video/mp4">您的瀏覽器不支援影片播放，請改用 Chrome 或 Edge。</video><p class="muted">重點：工程資料與上傳文件只存在你自己電腦選定的資料夾裡，網頁本身不上傳、不保存任何資料。</p></section><section class="card"><div class="cardhead"><h2>工程案件</h2><span class="muted">共 ${ps.length} 件</span></div><div class="filters"><input id="search" aria-label="搜尋工程" placeholder="搜尋工程名稱、編號或廠商"><select id="filter" aria-label="篩選狀態" style="width:150px"><option value="">全部狀態</option><option>履約中</option><option>變更待核定</option><option>結算核定</option><option>已結案</option></select></div><div id="list"></div></section>${auditCard()}<div class="notice">工作提醒：工期以契約設定起算；監造費採核定金額手動登錄。此版不處理停工、復工及工作天排除。</div>`;$('#new').onclick=()=>projectForm();$('#search').oninput=rows;$('#filter').onchange=rows;rows();}
+function home(){selected=null;screen='home';nav('navHome');banner();const ps=data.projects,active=ps.filter(p=>!p.settlement.closed),pending=ps.reduce((s,p)=>s+p.changes.filter(c=>c.status==='pending').length,0);$('#screen').innerHTML=heading('PROJECT OVERVIEW','讓每一件工程，有據可循。','從決標到結案，掌握進度、契約與每一筆經費。','<button class="primary" id="new">＋ 建立工程</button>')+`<div class="stats">${stat('管理中工程',ps.length,'件',`${active.length} 件尚未結案`)}${stat('契約總額',money(ps.reduce((s,p)=>s+D.totals(p).contract,0)),'元','僅計入已核定契約變更')}${stat('待核定變更',pending,'筆','待核定金額與展延不計入')}${stat('已結案工程',ps.length-active.length,'件','結算及經費核對完成')}</div><section class="card video-card"><div class="cardhead"><h2>功能與安全性說明影片</h2><span class="muted">約 1 分 24 秒</span></div><video id="explainerVideo" controls preload="metadata" poster="explainer-poster.jpg" style="width:100%;max-width:860px;border-radius:10px;display:block;background:#0d2321"><source src="explainer.mp4" type="video/mp4">您的瀏覽器不支援影片播放，請改用 Chrome 或 Edge。</video><p class="muted">重點：工程資料與上傳文件只存在你自己電腦選定的資料夾裡，網頁本身不上傳、不保存任何資料。若你的電腦或平板裝有國語語音，播放時會自動朗讀旁白；沒有的話就只顯示字幕。</p></section><section class="card"><div class="cardhead"><h2>工程案件</h2><span class="muted">共 ${ps.length} 件</span></div><div class="filters"><input id="search" aria-label="搜尋工程" placeholder="搜尋工程名稱、編號或廠商"><select id="filter" aria-label="篩選狀態" style="width:150px"><option value="">全部狀態</option><option>履約中</option><option>變更待核定</option><option>結算核定</option><option>已結案</option></select></div><div id="list"></div></section>${auditCard()}<div class="notice">工作提醒：工期以契約設定起算；監造費採核定金額手動登錄。此版不處理停工、復工及工作天排除。</div>`;$('#new').onclick=()=>projectForm();$('#search').oninput=rows;$('#filter').onchange=rows;rows();wireExplainerNarration();}
+
+const EXPLAINER_CUES=[
+ {t:0.45,text:'校務工程室，讓每一件工程，有據可循。'},
+ {t:7.89,text:'從決標、契約，到驗收結算，工程事務一站管理。'},
+ {t:16.32,text:'最重要的一點：工程資料與上傳文件，只存在你自己電腦選定的資料夾裡。'},
+ {t:29.41,text:'網頁本身不會把資料上傳到任何伺服器，也不會離開你的電腦。'},
+ {t:40.72,text:'拍照或上傳契約、決標紀錄、保險單，自動判別文件種類並擷取重點欄位。'},
+ {t:53.77,text:'系統也會自動比對金額、日期、保險期間，發現異常主動提醒。'},
+ {t:65.24,text:'開工報告、驗收紀錄、結算證明，一鍵產生，省下大量謄打時間。'},
+ {t:76.42,text:'校務工程室，資料留在你的電腦，安心使用。'}
+];
+function wireExplainerNarration(){
+ const v=document.getElementById('explainerVideo');
+ if(!v||!('speechSynthesis' in window))return;
+ let voices=[];
+ function loadVoices(){voices=speechSynthesis.getVoices()||[];}
+ loadVoices();
+ if('onvoiceschanged' in speechSynthesis)speechSynthesis.onvoiceschanged=loadVoices;
+ function pickVoice(){
+  return voices.find(x=>/zh-TW|zh_TW/i.test(x.lang))
+   ||voices.find(x=>/台灣|Taiwan|HsiaoChen|曉臻|Mei-?Jia|美佳/i.test(x.name))
+   ||voices.find(x=>/^zh/i.test(x.lang))||null;
+ }
+ let spoken=new Set();
+ function stop(){try{speechSynthesis.cancel();}catch(e){}}
+ v.addEventListener('timeupdate',()=>{
+  const voice=pickVoice();if(!voice)return;
+  EXPLAINER_CUES.forEach((c,i)=>{
+   if(v.currentTime>=c.t&&v.currentTime<c.t+0.35&&!spoken.has(i)){
+    spoken.add(i);stop();
+    const u=new SpeechSynthesisUtterance(c.text);
+    u.voice=voice;u.lang=voice.lang||'zh-TW';u.rate=1;
+    speechSynthesis.speak(u);
+   }
+  });
+ });
+ v.addEventListener('seeking',()=>{spoken=new Set();stop();});
+ v.addEventListener('pause',stop);
+ v.addEventListener('ended',stop);
+}
 function rows(){const q=$('#search').value.trim().toLowerCase(),f=$('#filter').value;const ps=data.projects.filter(p=>(p.id+p.name+p.vendor).toLowerCase().includes(q)&&(!f||status(p)===f));$('#list').innerHTML=ps.length?`<div class="tablewrap"><table><thead><tr><th>工程 / 編號</th><th>承攬廠商</th><th>狀態</th><th>預定竣工</th><th class="money">變更後契約金額</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><strong>${E(p.name)}</strong><br><span class="muted">${E(p.id)} · ${p.year} 年度</span></td><td>${E(p.vendor)}</td><td><span class="badge ${status(p)==='變更待核定'?'warn':''}">${status(p)}</span></td><td>${D.totals(p).completion}</td><td class="money">${money(D.totals(p).contract)}</td><td><button class="link" data-open="${E(p.id)}">查看 →</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><div class="symbol">▤</div><h3>${data.projects.length?'沒有符合的工程':'從第一件工程開始'}</h3><p>${data.projects.length?'試著調整搜尋條件。':'建立一次基本資料，串接變更、費用與結算。也可點選上方「體驗示範資料」。'}</p></div>`;document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{selected=b.dataset.open;tab='overview';detail();});}
 function field(name,label,value='',type='text',extra=''){return `<label>${label}<input name="${name}" type="${type}" value="${E(value)}" ${extra}></label>`;}
 const num=(n,l,v,extra='')=>field(n,l,v,'number','step="1" min="0" max="100000000000" '+extra),dt=(n,l,v,extra='')=>field(n,l,v,'date',extra);

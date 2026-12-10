@@ -10,3 +10,5 @@ private/
 # 只允許假資料
 !sample/
 !sample/*.json
+# 測試執行時產生的除錯輸出，非原始碼
+test/sample-settle.html

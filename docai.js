@@ -245,6 +245,20 @@ function checkDoc(doc,p,totals){
 }
 const FIELD_LABEL={name:'工程名稱',caseNo:'標案案號',vendor:'廠商名稱',owner:'負責人',taxId:'統一編號',phone:'電話',address:'地址',awardDate:'決標日期',base:'底價',award:'決標 / 契約金額',start:'開工日期',duration:'工期（天）',durationUnit:'工期單位',completeDate:'竣工日期',acceptDate:'驗收日期',docDate:'發文日期',docNo:'文號',changeAmount:'變更增減金額',extension:'展延天數',insStart:'保險起日',insEnd:'保險迄日',insuranceAmount:'保險金額（保額）',premium:'保險費',settlement:'結算金額',grant:'核定補助款',own:'自籌款',actual:'實際支出',result:'驗收結果'};
 
+/* ---------- 規則式與 AI 影像辨識結果交叉比對 ---------- */
+// 同一份文件若啟用 AI 影像辨識，規則式與 AI 各自擷取的欄位若有出入，代表至少一邊可能辨識錯誤，應提示人工確認
+function crossCheckFields(ruleF,aiF){
+  const out=[],isoDate=/^\d{4}-\d{2}-\d{2}$/;
+  for(const k of Object.keys(aiF||{})){
+    if(ruleF[k]==null||aiF[k]==null)continue;
+    const a=ruleF[k],b=aiF[k],lbl=FIELD_LABEL[k]||k;
+    if(isoDate.test(String(a))&&isoDate.test(String(b))){if(a!==b)out.push({level:'warn',field:k,msg:`「${lbl}」規則式擷取為 ${rocDate(a)}，AI 擷取為 ${rocDate(b)}，兩者不同，請確認`});}
+    else if(typeof a==='number'||typeof b==='number'){if(Number(a)!==Number(b))out.push({level:'warn',field:k,msg:`「${lbl}」規則式擷取為 ${Number(a).toLocaleString('zh-TW')}，AI 擷取為 ${Number(b).toLocaleString('zh-TW')}，兩者不同，請確認`});}
+    else if(similar(String(a),String(b))<0.8)out.push({level:'warn',field:k,msg:`「${lbl}」規則式與 AI 擷取結果不同：「${a}」／「${b}」，請確認`});
+  }
+  return out;
+}
+
 /* ---------- 工程比對：辨識結果最可能屬於哪件工程 ---------- */
 function matchProject(fields,projects,text=''){
   const st=squash(text);let best=null;for(const p of projects){let s=0;if(st&&p.name&&st.includes(squash(p.name)))s+=.45;if(fields.taxId&&fields.taxId===p.taxId)s+=.35;if(fields.name)s+=similar(fields.name,p.name)*.45;s=Math.min(s,1.5);if(fields.vendor)s+=similar(fields.vendor,p.vendor)*.25;if(fields.award&&fields.award===p.award)s+=.15;if(!best||s>best.score)best={id:p.id,name:p.name,score:Math.round(s*100)/100};}
@@ -288,6 +302,6 @@ function audit(p,t,todayISO){
   return out;
 }
 
-const api={normalize,cnNumber,parseDate,findDates,rocDate,parseMoney,moneyCN,taxIdValid,classify,extract,checkDoc,matchProject,completeness,audit,similar,TYPES,TYPE_LABEL,FIELD_LABEL,STAGES};
+const api={normalize,cnNumber,parseDate,findDates,rocDate,parseMoney,moneyCN,taxIdValid,classify,extract,checkDoc,matchProject,completeness,audit,similar,crossCheckFields,TYPES,TYPE_LABEL,FIELD_LABEL,STAGES};
 if(typeof module!=='undefined')module.exports=api;else root.DocAI=api;
 })(typeof window==='undefined'?globalThis:window);

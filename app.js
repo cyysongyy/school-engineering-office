@@ -140,7 +140,8 @@ async function analyze(it){it.status='run';it.msg='讀取中…';drawQueue();
     const text=(r.ai?.text&&r.ai.text.length>r.text.length)?r.ai.text:r.text;if(!text.trim()&&!Object.keys(r.ai?.fields||{}).length)throw Error('沒有讀到任何文字。若為掃描檔或照片，請確認影像清晰，或在「設定」改用 AI 影像辨識。');
     const cls=A.classify(text,parseCustomKw(settings.customKwText)),type=r.ai?.type&&r.ai.type!=='other'?r.ai.type:cls.key,ex=A.extract(text,type);
     const fieldConf={...ex.conf};if(r.ai?.fields)for(const k of Object.keys(r.ai.fields))delete fieldConf[k];
-    it.doc={id:uid(),name:it.file.name,kind:r.kind,source:r.source,type,confidence:r.ai?.type?Math.max(cls.key===r.ai.type?.95:.8,cls.confidence):cls.confidence,fields:{...ex.fields,...(r.ai?.fields||{})},fieldConf,warnings:ex.warnings,text:ex.text,preview:r.preview,at:new Date().toISOString()};
+    const crossWarn=r.ai?.fields?A.crossCheckFields(ex.fields,r.ai.fields):[];
+    it.doc={id:uid(),name:it.file.name,kind:r.kind,source:r.source,type,confidence:r.ai?.type?Math.max(cls.key===r.ai.type?.95:.8,cls.confidence):cls.confidence,fields:{...ex.fields,...(r.ai?.fields||{})},fieldConf,warnings:[...ex.warnings,...crossWarn],text:ex.text,preview:r.preview,at:new Date().toISOString()};
     it.doc._file=it.file;if(Reader.looksGarbled(text))it.doc.warnings.push({level:'error',msg:'辨識出的文字疑似亂碼，欄位可能不正確。建議改用 AI 影像辨識（設定）或提供較清晰的掃描檔'});if(!it.fixed)it.match=A.matchProject(it.doc.fields,data.projects,it.doc.text)?.id||'';it.status='done';
   }catch(e){it.status='error';it.msg=e.message||String(e);}
   drawQueue();}

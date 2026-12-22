@@ -21,4 +21,9 @@ const fallbackTxt='依契約約定，青禾營造有限公司完成本案工程�
 const exFallback=A.extract(fallbackTxt,'other');eq('field conf: fallback vendor/taxId flagged low',[exFallback.conf.vendor,exFallback.conf.taxId],['low','low']);
 eq('fuzzy label: 決標日期 split by newline',A.extract('決標\n日期：115年10月1日','award').fields.awardDate,'2026-10-01');
 eq('fuzzy label: no match when non-whitespace breaks the label',A.extract('決ABC標日期：115年10月1日','award').fields.awardDate,undefined);
+const xc1=A.crossCheckFields({awardDate:'2026-10-01',award:1000000,vendor:'青禾營造有限公司'},{awardDate:'2026-10-02',award:1000000,vendor:'青禾營造有限公司'});
+eq('crossCheck: flags mismatched date only',xc1.map(x=>x.field),['awardDate']);
+const xc2=A.crossCheckFields({award:1000000},{award:1000000});eq('crossCheck: no warning when fields agree',xc2.length,0);
+const xc3=A.crossCheckFields({vendor:'青禾營造有限公司'},{vendor:'完全不同的廠商名稱'});eq('crossCheck: flags dissimilar text',xc3.map(x=>x.field),['vendor']);
+const xc4=A.crossCheckFields({award:1000000},{vendor:'青禾營造有限公司'});eq('crossCheck: ignores non-overlapping keys',xc4.length,0);
 console.log(`TOTAL ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

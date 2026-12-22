@@ -14,4 +14,6 @@ const s=run('settle');eq('settle',[s.type,s.completeDate,s.acceptDate,s.settleme
 const b=run('bad');eq('bad type',b.type,'award');eq('bad warn',b.warn,0);
 const bd={type:'award',fields:{...b},warnings:[]};const ch=A.checkDoc(bd,null);eq('bad checks',ch.map(x=>x.level).sort(),['error','warn','warn']);
 const mm=A.extract('決標金額：新臺幣壹佰萬元整（NT$1,100,000元）','award');eq('mismatch warn',mm.warnings.length,1);
+const noKw=A.classify('學校辦公室油漆施工完工點交單，請查照。');eq('custom kw: without alias',noKw.key,'other');
+const withKw=A.classify('學校辦公室油漆施工完工點交單，請查照。',{complete:['完工點交單']});eq('custom kw: with alias',withKw.key,'complete');
 console.log(`TOTAL ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

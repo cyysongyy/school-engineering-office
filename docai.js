@@ -76,23 +76,24 @@ function taxIdValid(id){
 
 /* ---------- 文件類型 ---------- */
 const TYPES=[
-  {key:'award',label:'決標紀錄 / 決標公告',kw:{'決標紀錄':6,'決標公告':6,'決標結果':5,'決標金額':4,'得標廠商':4,'底價':2,'開標':2,'投標廠商':2,'決標日期':3}},
-  {key:'contract',label:'工程契約書',kw:{'契約書':6,'立契約人':6,'工程契約':5,'甲方':2,'乙方':2,'契約價金':3,'履約期限':3,'契約條款':3}},
-  {key:'start',label:'開工報告',kw:{'開工報告':8,'申報開工':5,'開工日期':4,'預定完工':2,'工地負責人':2}},
-  {key:'insurance',label:'工程保險單',kw:{'保險單':7,'營造綜合保險':7,'營造工程綜合':5,'保險期間':4,'被保險人':3,'要保人':3,'保險金額':3,'保險費':2,'產物保險':4}},
-  {key:'change',label:'契約變更 / 展延核定',kw:{'契約變更':7,'變更設計':6,'追加減':5,'追加':3,'追減':3,'展延':4,'修正契約':5,'變更議價':5,'變更後契約':4,'延長工期':4}},
-  {key:'complete',label:'竣工報告',kw:{'竣工報告':8,'報竣':5,'竣工日期':4,'完工報告':6,'申報竣工':5}},
-  {key:'accept',label:'驗收紀錄',kw:{'驗收紀錄':8,'驗收結果':5,'驗收日期':4,'初驗':3,'複驗':3,'主驗人':4,'會驗人':4,'協驗人':3,'符合契約':2}},
-  {key:'settle',label:'結算驗收證明 / 結算明細',kw:{'結算驗收證明':9,'結算明細':7,'結算金額':5,'工程結算':5,'結算總價':5,'結算':2,'驗收結算':5}},
-  {key:'funding',label:'經費核定 / 補助公文',kw:{'核定補助':6,'補助經費':5,'補助款':4,'國民及學前教育署':4,'國教署':4,'自籌款':3,'配合款':3,'經費核定':5,'核撥':3}},
-  {key:'payment',label:'估驗計價 / 請款',kw:{'估驗計價':7,'估驗':4,'請款':4,'付款':2,'統一發票':3,'發票':2,'收據':2,'領款':3}},
+  {key:'award',label:'決標紀錄 / 決標公告',kw:{'決標紀錄':6,'決標公告':6,'決標結果':5,'決標金額':4,'得標廠商':4,'底價':2,'開標':2,'開標紀錄':5,'投標廠商':2,'決標日期':3,'決標通知':5,'招標公告':3,'投標須知':3,'比價紀錄':4,'議價紀錄':4,'最低標':3,'合格廠商':2}},
+  {key:'contract',label:'工程契約書',kw:{'契約書':6,'立契約人':6,'工程契約':5,'甲方':2,'乙方':2,'契約價金':3,'履約期限':3,'契約條款':3,'工程合約':6,'合約書':5,'立約人':4,'承攬契約':5,'權利義務':2}},
+  {key:'start',label:'開工報告',kw:{'開工報告':8,'申報開工':5,'開工日期':4,'預定完工':2,'工地負責人':2,'開工通知':5,'開工通知單':6,'開工申報':5,'監造人員':2,'工地主任':2}},
+  {key:'insurance',label:'工程保險單',kw:{'保險單':7,'營造綜合保險':7,'營造工程綜合':5,'保險期間':4,'被保險人':3,'要保人':3,'保險金額':3,'保險費':2,'產物保險':4,'公共意外責任':5,'意外責任險':4,'保險證明':5,'承保範圍':3,'保單號碼':4}},
+  {key:'change',label:'契約變更 / 展延核定',kw:{'契約變更':7,'變更設計':6,'追加減':5,'追加':3,'追減':3,'展延':4,'修正契約':5,'變更議價':5,'變更後契約':4,'延長工期':4,'減價收受':5,'變更設計計價':5,'變更契約':6,'核定展延':5,'工期展延':5,'契約變更簽辦':6}},
+  {key:'complete',label:'竣工報告',kw:{'竣工報告':8,'報竣':5,'竣工日期':4,'完工報告':6,'申報竣工':5,'竣工通知':5,'完工日期':3,'竣工圖':2}},
+  {key:'accept',label:'驗收紀錄',kw:{'驗收紀錄':8,'驗收結果':5,'驗收日期':4,'初驗':3,'複驗':3,'主驗人':4,'會驗人':4,'協驗人':3,'符合契約':2,'驗收合格':4,'驗收證明':4,'驗收通知':4,'竣工驗收':5}},
+  {key:'settle',label:'結算驗收證明 / 結算明細',kw:{'結算驗收證明':9,'結算明細':7,'結算金額':5,'工程結算':5,'結算總價':5,'結算':2,'驗收結算':5,'完工結算':6,'結算驗收證明書':9,'決算':3,'結算表':4}},
+  {key:'funding',label:'經費核定 / 補助公文',kw:{'核定補助':6,'補助經費':5,'補助款':4,'國民及學前教育署':4,'國教署':4,'自籌款':3,'配合款':3,'經費核定':5,'核撥':3,'經費撥款':5,'款項核撥':5,'補助計畫':3,'專案補助':3,'經費補助':4}},
+  {key:'payment',label:'估驗計價 / 請款',kw:{'估驗計價':7,'估驗':4,'請款':4,'付款':2,'統一發票':3,'發票':2,'收據':2,'領款':3,'估驗款':6,'分期估驗':5,'計價單':4,'請款單':5,'付款憑單':4}},
   {key:'letter',label:'一般公文',kw:{'受文者':3,'發文日期':3,'發文字號':3,'主旨':2,'說明':1,'正本':1,'副本':1}}
 ];
 const TYPE_LABEL=Object.fromEntries(TYPES.map(t=>[t.key,t.label]));TYPE_LABEL.other='其他文件';
 function count(text,w){let n=0,i=0;while((i=text.indexOf(w,i))>=0){n++;i+=w.length;}return n;}
-function classify(raw){
+function classify(raw,extraKw){
   const text=normalize(raw),head=text.slice(0,160);
-  const scores=TYPES.map(t=>{let s=0;for(const [w,v] of Object.entries(t.kw)){const c=count(text,w);if(c){s+=v*Math.min(c,3);if(head.includes(w))s+=v*2;}}return {key:t.key,label:t.label,score:s};}).sort((a,b)=>b.score-a.score);
+  const scores=TYPES.map(t=>{let s=0;const kw={...t.kw};for(const w of (extraKw&&extraKw[t.key])||[])if(w&&!(w in kw))kw[w]=4;
+    for(const [w,v] of Object.entries(kw)){const c=count(text,w);if(c){s+=v*Math.min(c,3);if(head.includes(w))s+=v*2;}}return {key:t.key,label:t.label,score:s};}).sort((a,b)=>b.score-a.score);
   const top=scores[0];if(!top||top.score<4)return {key:'other',label:TYPE_LABEL.other,confidence:0,ranking:scores.slice(0,3)};
   const second=scores[1]?.score||0;const confidence=Math.max(.3,Math.min(.98,(top.score-second)/(top.score)*0.6+Math.min(top.score,30)/30*0.4));
   return {key:top.key,label:top.label,confidence:Math.round(confidence*100)/100,ranking:scores.slice(0,3)};

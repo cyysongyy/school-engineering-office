@@ -1,7 +1,8 @@
 'use strict';
 const D=Campus,A=DocAI,G=DocGen,KEY='campus-works-v1',SKEY='campus-works-settings',E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=n=>n===null?'尚未核定':Number(n).toLocaleString('zh-TW'),today=()=>new Date().toLocaleDateString('en-CA'),$=s=>document.querySelector(s);
 let data={version:1,projects:[]},demo=false,blocked=false,selected=null,tab='overview',originalRaw=null,screen='home',scans=[],busy=false;
-let settings={school:'',principal:'',general:'',accountant:'',handler:'',engine:'local',provider:'gemini',geminiKey:'',geminiModel:'gemini-2.5-flash',openaiKey:'',openaiModel:'gpt-4o-mini',aiText:false};
+let settings={school:'',principal:'',general:'',accountant:'',handler:'',engine:'local',provider:'gemini',geminiKey:'',geminiModel:'gemini-2.5-flash',openaiKey:'',openaiModel:'gpt-4o-mini',aiText:false,customKwText:''};
+function parseCustomKw(text){const out={};const LBL=Object.fromEntries(A.TYPES.map(t=>[t.label,t.key]));for(const line of String(text||'').split('\n')){const i=line.includes('：')?line.indexOf('：'):line.indexOf(':');if(i<0)continue;const label=line.slice(0,i).trim(),key=LBL[label];if(!key)continue;const words=line.slice(i+1).split(/[,，、]/).map(s=>s.trim()).filter(Boolean);if(words.length)out[key]=(out[key]||[]).concat(words);}return out;}
 try{Object.assign(settings,JSON.parse(localStorage.getItem(SKEY)||'{}'));}catch(e){}
 try{originalRaw=localStorage.getItem(KEY);if(originalRaw)data=D.validateBackup(JSON.parse(originalRaw));}catch(e){blocked=true;}
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -137,7 +138,7 @@ async function runQueue(){if(busy)return;busy=true;try{let it;while((it=scans.fi
 async function analyze(it){it.status='run';it.msg='讀取中…';drawQueue();
   try{const r=await Reader.read(it.file,settings,m=>{it.msg=m;const el=document.querySelector(`[data-msg="${it.id}"]`);if(el)el.textContent=m;});
     const text=(r.ai?.text&&r.ai.text.length>r.text.length)?r.ai.text:r.text;if(!text.trim()&&!Object.keys(r.ai?.fields||{}).length)throw Error('沒有讀到任何文字。若為掃描檔或照片，請確認影像清晰，或在「設定」改用 AI 影像辨識。');
-    const cls=A.classify(text),type=r.ai?.type&&r.ai.type!=='other'?r.ai.type:cls.key,ex=A.extract(text,type);
+    const cls=A.classify(text,parseCustomKw(settings.customKwText)),type=r.ai?.type&&r.ai.type!=='other'?r.ai.type:cls.key,ex=A.extract(text,type);
     it.doc={id:uid(),name:it.file.name,kind:r.kind,source:r.source,type,confidence:r.ai?.type?Math.max(cls.key===r.ai.type?.95:.8,cls.confidence):cls.confidence,fields:{...ex.fields,...(r.ai?.fields||{})},warnings:ex.warnings,text:ex.text,preview:r.preview,at:new Date().toISOString()};
     it.doc._file=it.file;if(Reader.looksGarbled(text))it.doc.warnings.push({level:'error',msg:'辨識出的文字疑似亂碼，欄位可能不正確。建議改用 AI 影像辨識（設定）或提供較清晰的掃描檔'});if(!it.fixed)it.match=A.matchProject(it.doc.fields,data.projects,it.doc.text)?.id||'';it.status='done';
   }catch(e){it.status='error';it.msg=e.message||String(e);}
@@ -227,8 +228,10 @@ function settingsScreen(){selected=null;screen='settings';nav('navSettings');ban
   <label>優先使用<select name="provider"><option value="gemini" ${settings.provider!=='openai'?'selected':''}>Google Gemini</option><option value="openai" ${settings.provider==='openai'?'selected':''}>OpenAI</option></select></label><span></span>
   ${field('geminiKey','Gemini API Key',settings.geminiKey,'password','autocomplete="off"')}${field('geminiModel','Gemini 模型',settings.geminiModel)}${field('openaiKey','OpenAI API Key',settings.openaiKey,'password','autocomplete="off"')}${field('openaiModel','OpenAI 模型',settings.openaiModel)}
   <label class="wide check"><input type="checkbox" name="aiText" ${settings.aiText?'checked':''}>PDF、Word、Excel 等電子檔也交給 AI 協助擷取欄位（文字會傳送到 AI 服務）</label></div>
-  <div class="notice warn">金鑰只保存在這台電腦的瀏覽器中，不會寫入備份檔。使用 AI 時文件內容會傳送到所選服務，含個資或機密的文件請改用本機 OCR。</div></section><div class="actions"><button class="primary" type="submit">儲存設定</button></div></form>`;
-  $('#setForm').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));for(const k of ['school','handler','general','accountant','principal','engine','provider','geminiKey','geminiModel','openaiKey','openaiModel'])settings[k]=(f[k]||'').trim();settings.aiText=!!f.aiText;if(settings.engine==='ai'&&!Reader.aiReady(settings))notify('已儲存；尚未填 API Key，掃描檔將使用本機 OCR');try{localStorage.setItem(SKEY,JSON.stringify(settings));saveSettingsFile().catch(()=>{});notify('設定已儲存');}catch(err){notify('設定儲存失敗：'+err.message);}};
+  <div class="notice warn">金鑰只保存在這台電腦的瀏覽器中，不會寫入備份檔。使用 AI 時文件內容會傳送到所選服務，含個資或機密的文件請改用本機 OCR。</div></section>
+  <section class="card"><h2>文件分類自訂別名</h2><p class="muted">如果學校公文慣用的名稱跟系統預設不同，可以在這裡補充，提高自動判別文件種類的準確率。每行一種，格式：類型名稱：關鍵字1,關鍵字2</p><label class="wide">自訂關鍵字<textarea name="customKwText" style="min-height:110px" placeholder="決標紀錄 / 決標公告：開標通知書,無法決標公告">${E(settings.customKwText||'')}</textarea></label><p class="muted">可用的類型名稱：${A.TYPES.map(t=>E(t.label)).join('、')}</p></section>
+  <div class="actions"><button class="primary" type="submit">儲存設定</button></div></form>`;
+  $('#setForm').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));for(const k of ['school','handler','general','accountant','principal','engine','provider','geminiKey','geminiModel','openaiKey','openaiModel','customKwText'])settings[k]=(f[k]||'').trim();settings.aiText=!!f.aiText;if(settings.engine==='ai'&&!Reader.aiReady(settings))notify('已儲存；尚未填 API Key，掃描檔將使用本機 OCR');try{localStorage.setItem(SKEY,JSON.stringify(settings));saveSettingsFile().catch(()=>{});notify('設定已儲存');}catch(err){notify('設定儲存失敗：'+err.message);}};
   document.querySelectorAll('#screen [data-folder]').forEach(b=>b.onclick=()=>b.dataset.folder==='disconnect'?(confirm('中斷後資料只存在瀏覽器中（資料夾內檔案不會刪除），確定？')&&Store.disconnect().then(()=>{notify('已中斷資料夾連結');settingsScreen();})):folderAction(b.dataset.folder).then(()=>settingsScreen()));}
 function folderCard(){const S=Store.S;if(S.state==='unsupported')return '<p class="muted">此瀏覽器不支援資料夾儲存，請改用 Chrome 或 Edge。</p>';return `${S.state==='ready'?`<p>目前資料夾：<strong>${E(S.name)}</strong>　<span class="badge">已連結</span></p>`:`<p class="muted">${S.state==='none'?'尚未連結資料夾，資料只存在瀏覽器中。':E(folderMsg())}</p>`}<pre class="tree">${E(S.state==='ready'?S.name:'校務工程室資料')}\\
 ├─ 工程資料庫.json      所有工程資料（每次儲存寫入）

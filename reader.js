@@ -35,13 +35,29 @@ async function imageToCanvas(src,max=2200){
   const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);return c;
 }
 function thumb(canvas){const s=Math.min(1,240/Math.max(canvas.width,canvas.height));const c=document.createElement('canvas');c.width=Math.round(canvas.width*s);c.height=Math.round(canvas.height*s);c.getContext('2d').drawImage(canvas,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7);}
+/* 拍照/掃描常見光線不均、對比不足，OCR 前先灰階化＋拉伸對比，提高辨識率；不影響預覽與 AI 辨識用的原圖 */
+function enhanceForOcr(canvas){
+  const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;
+  const g=c.getContext('2d');g.drawImage(canvas,0,0);
+  const img=g.getImageData(0,0,c.width,c.height),d=img.data;
+  let min=255,max=0;
+  for(let i=0;i<d.length;i+=4){const y=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];if(y<min)min=y;if(y>max)max=y;}
+  const range=Math.max(1,max-min);
+  for(let i=0;i<d.length;i+=4){
+    const y=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+    const v=Math.max(0,Math.min(255,Math.round((y-min)*255/range)));
+    d[i]=d[i+1]=d[i+2]=v;
+  }
+  g.putImageData(img,0,0);return c;
+}
 
 /* ---------- 本機 OCR ---------- */
 let worker=null;
 async function ocrLocal(canvas,progress){
   const T=await load('tess','Tesseract');
   if(!worker){progress?.('首次使用：下載中文辨識模型（約 20 MB）…');worker=await T.createWorker('chi_tra+eng',1,{logger:m=>{if(m.status==='recognizing text')progress?.(`本機 OCR 辨識中 ${Math.round(m.progress*100)}%`);}});}
-  const {data}=await worker.recognize(canvas);return data.text||'';
+  let input=canvas;try{input=enhanceForOcr(canvas);}catch(e){/* 前處理失敗則改用原圖，不中斷辨識 */}
+  const {data}=await worker.recognize(input);return data.text||'';
 }
 
 /* ---------- AI 影像辨識 ---------- */

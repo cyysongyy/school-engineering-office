@@ -147,16 +147,16 @@ function moneyField(text,labels,warn,fieldName){
 }
 function dateField(text,labels){for(const h of hits(text,labels)){const d=findDates(h.win.split('\n').slice(0,2).join(' '));if(d.length)return d[0].iso;}return '';}
 function extract(raw,type){
-  const text=normalize(raw),f={},warn=[];
+  const text=normalize(raw),f={},warn=[],conf={};
   f.name=textField(text,L.name,v=>!/^[0-9\-]+$/.test(v)).replace(/^[「『]|[」』]$/g,'');
-  if(!f.name){const q=text.match(/[「『]([^」』\n]{2,40}?(?:工程|修繕|改善|整建|新建|採購)(?:案)?)[」』]/);if(q)f.name=q[1].replace(/案$/,'');}
+  if(!f.name){const q=text.match(/[「『]([^」』\n]{2,40}?(?:工程|修繕|改善|整建|新建|採購)(?:案)?)[」』]/);if(q){f.name=q[1].replace(/案$/,'');conf.name='low';}}
   f.caseNo=(textField(text,L.caseNo).match(/[A-Za-z0-9][A-Za-z0-9\-_]{2,}/)||[''])[0];
   const vendorLabels=type==='insurance'?['被保險人',...L.vendor]:L.vendor.filter(x=>x!=='被保險人');
   f.vendor=textField(text,vendorLabels,v=>/公司|行|社|工程|營造|企業|商號|工作室/.test(v)&&!/機關|學校|國民小學|國小|國中|教育處|教育局/.test(v)).replace(/(負責人|代表人|統一編號).*$/,'').trim();
-  if(!f.vendor){const m=text.match(/[一-鿿]{2,20}(?:營造|工程|企業|實業|建設|水電|土木)?(?:股份)?有限公司/);if(m&&!/保險/.test(m[0]))f.vendor=m[0];}
+  if(!f.vendor){const m=text.match(/[一-鿿]{2,20}(?:營造|工程|企業|實業|建設|水電|土木)?(?:股份)?有限公司/);if(m&&!/保險/.test(m[0])){f.vendor=m[0];conf.vendor='low';}}
   f.owner=(textField(text,L.owner).match(/^[一-鿿]{2,4}/)||[''])[0];
   for(const h of hits(text,L.taxId)){const m=h.win.match(/\d{8}/);if(m){f.taxId=m[0];break;}}
-  if(!f.taxId){const m=text.match(/統[一]?編[號]?\D{0,6}(\d{8})/);if(m)f.taxId=m[1];}
+  if(!f.taxId){const m=text.match(/統[一]?編[號]?\D{0,6}(\d{8})/);if(m){f.taxId=m[1];conf.taxId='low';}}
   f.taxId=f.taxId||'';
   for(const h of hits(text,L.phone)){const m=h.win.match(/\(?0\d{1,3}\)?[\s\-]?\d{3,4}[\s\-]?\d{3,4}(?:#\d+)?|09\d{2}[\s\-]?\d{3}[\s\-]?\d{3}/);if(m){f.phone=m[0].trim();break;}}
   f.phone=f.phone||'';
@@ -169,7 +169,7 @@ function extract(raw,type){
   f.completeDate=dateField(text,L.completeDate);
   f.acceptDate=dateField(text,L.acceptDate);
   f.docDate=dateField(text,L.docDate);
-  const no=text.match(/[一-鿿○〇]{1,12}字第\s*[A-Za-z0-9]+\s*號/);f.docNo=no?no[0].replace(/\s/g,''):'';
+  const no=text.match(/[一-鿿○〇]{1,12}字第\s*[A-Za-z0-9]+\s*號/);f.docNo=no?no[0].replace(/\s/g,''):'';if(f.docNo)conf.docNo='low';
   // 契約變更
   let amt=null;
   for(const h of hits(text,L.changeAmount)){const m=parseMoney(h.win.split('\n')[0]);if(m.value!=null&&m.value!==0){amt=m.value;if(m.arabic!=null&&m.chinese!=null&&Math.abs(m.arabic)!==m.chinese)warn.push({level:'error',field:'changeAmount',msg:'變更金額國字大寫與阿拉伯數字不一致'});
@@ -186,8 +186,8 @@ function extract(raw,type){
   f.own=moneyField(text,L.own,warn,'own');
   f.actual=moneyField(text,L.actual,warn,'actual');
   f.result=textField(text,L.result).slice(0,60);
-  for(const k of Object.keys(f))if(f[k]===''||f[k]==null)delete f[k];
-  return {fields:f,warnings:warn,text};
+  for(const k of Object.keys(f))if(f[k]===''||f[k]==null){delete f[k];delete conf[k];}
+  return {fields:f,warnings:warn,text,conf};
 }
 
 /* ---------- 單份文件檢核 ---------- */

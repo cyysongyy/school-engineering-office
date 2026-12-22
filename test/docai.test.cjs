@@ -16,4 +16,7 @@ const bd={type:'award',fields:{...b},warnings:[]};const ch=A.checkDoc(bd,null);e
 const mm=A.extract('決標金額：新臺幣壹佰萬元整（NT$1,100,000元）','award');eq('mismatch warn',mm.warnings.length,1);
 const noKw=A.classify('學校辦公室油漆施工完工點交單，請查照。');eq('custom kw: without alias',noKw.key,'other');
 const withKw=A.classify('學校辦公室油漆施工完工點交單，請查照。',{complete:['完工點交單']});eq('custom kw: with alias',withKw.key,'complete');
+const exAward=A.extract(S.award,'award');eq('field conf: label-hit fields are not low',[exAward.conf.name,exAward.conf.vendor,exAward.conf.taxId],[undefined,undefined,undefined]);
+const fallbackTxt='依契約約定，青禾營造有限公司完成本案工程施工，統編本日期12345678，相關事宜詳附件。';
+const exFallback=A.extract(fallbackTxt,'other');eq('field conf: fallback vendor/taxId flagged low',[exFallback.conf.vendor,exFallback.conf.taxId],['low','low']);
 console.log(`TOTAL ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

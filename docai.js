@@ -136,7 +136,22 @@ function windowAfter(text,idx,len,max=90){
   let cut=s.length;for(const l of ALL_LABELS){const i=s.indexOf(l);if(i>0&&i<cut)cut=i;}
   return s.slice(0,cut);
 }
-function* hits(text,labels){for(const l of labels){let i=0;while((i=text.indexOf(l,i))>=0){yield {label:l,index:i,win:windowAfter(text,i,l.length)};i+=l.length;}}}
+// OCR 掃描表格常把標籤斷成多行或插入多餘空白（例如「決標」換行「日期」），exact 比對找不到時，
+// 容許標籤相鄰字元之間夾雜最多 2 個空白/換行再試一次
+const FUZZY_CACHE=new Map();
+const RX_ESC=c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function fuzzyLabelRegex(l){
+  let re=FUZZY_CACHE.get(l);
+  if(!re){re=new RegExp([...l].map(RX_ESC).join('[\\s]{0,2}'));FUZZY_CACHE.set(l,re);}
+  return re;
+}
+function* hits(text,labels){
+  for(const l of labels){
+    let found=false,i=0;
+    while((i=text.indexOf(l,i))>=0){found=true;yield {label:l,index:i,win:windowAfter(text,i,l.length)};i+=l.length;}
+    if(!found&&l.length>=2){const m=fuzzyLabelRegex(l).exec(text);if(m)yield {label:l,index:m.index,win:windowAfter(text,m.index,m[0].length)};}
+  }
+}
 const clean=v=>String(v??'').replace(/^[\s:：]+/,'').split(/\n|\t| {2,}/)[0].replace(/[。；;，,]+$/,'').trim();
 function textField(text,labels,test=()=>true){for(const h of hits(text,labels)){const v=clean(h.win).slice(0,80);if(v.length>=2&&test(v))return v;}return '';}
 function moneyField(text,labels,warn,fieldName){

@@ -19,4 +19,6 @@ const withKw=A.classify('學校辦公室油漆施工完工點交單，請查照�
 const exAward=A.extract(S.award,'award');eq('field conf: label-hit fields are not low',[exAward.conf.name,exAward.conf.vendor,exAward.conf.taxId],[undefined,undefined,undefined]);
 const fallbackTxt='依契約約定，青禾營造有限公司完成本案工程施工，統編本日期12345678，相關事宜詳附件。';
 const exFallback=A.extract(fallbackTxt,'other');eq('field conf: fallback vendor/taxId flagged low',[exFallback.conf.vendor,exFallback.conf.taxId],['low','low']);
+eq('fuzzy label: 決標日期 split by newline',A.extract('決標\n日期：115年10月1日','award').fields.awardDate,'2026-10-01');
+eq('fuzzy label: no match when non-whitespace breaks the label',A.extract('決ABC標日期：115年10月1日','award').fields.awardDate,undefined);
 console.log(`TOTAL ${pass} passed, ${fail} failed`);process.exit(fail?1:0);
